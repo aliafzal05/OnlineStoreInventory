@@ -1,0 +1,493 @@
+#include <iostream>
+#include <vector>
+#include <unordered_map>
+#include <fstream>
+#include <string>
+#include <algorithm>
+#include <chrono>
+#include <random>
+#include <iomanip>
+#include <cmath>
+
+using namespace std;
+using namespace chrono;
+
+// ---------- PRODUCT STRUCTURE ----------
+
+struct Product {
+    string id;
+    string name;
+    string category;
+    double price = 0;
+    int quantity = -1;
+};
+
+vector<Product> inventory;
+unordered_map<string, int> productMap;
+
+// ---------- CSV FILE HANDLING ----------
+
+bool readCSV(ifstream& file, vector<string>& fields) {
+    fields.clear();
+    string field;
+    bool quoted = false;
+    char c;
+
+    while (file.get(c)) {
+        if (c == '"') {
+            if (quoted && file.peek() == '"') {
+                file.get(c);
+                field += '"';
+            } else {
+                quoted = !quoted;
+            }
+        } else if (c == ',' && !quoted) {
+            fields.push_back(field);
+            field.clear();
+        } else if (c == '\n' && !quoted) {
+            fields.push_back(field);
+            return true;
+        } else if (c != '\r') {
+            field += c;
+        }
+    }
+
+    if (!field.empty() || !fields.empty()) {
+        fields.push_back(field);
+        return true;
+    }
+    return false;
+}
+
+void loadProducts(string filename) {
+    cout<<"Loading products. Please wait..."<<endl;
+    ifstream file(filename);
+    if (!file) {
+        cout << "Could not open dataset.\n";
+        return;
+    }
+
+    vector<string> row;
+    if (!readCSV(file, row)) return;
+
+    unordered_map<string, int> columns;
+    for (int i = 0; i < row.size(); i++)
+        columns[row[i]] = i;
+
+    if (!columns.count("id") || !columns.count("name") ||
+        !columns.count("price") || !columns.count("category")) {
+        cout << "Incorrect CSV columns.\n";
+        return;
+    }
+
+    int id = columns["id"], name = columns["name"];
+    int price = columns["price"], category = columns["category"];
+
+    inventory.clear();
+    productMap.clear();
+    inventory.reserve(1500000);
+    productMap.reserve(1500000);
+
+    while (readCSV(file, row)) {
+        if (row.size() <= max({id, name, price, category}))
+            continue;
+
+        try {
+            Product p;
+            p.id = row[id];
+            p.name = row[name];
+            p.category = row[category];
+            p.price = stod(row[price]);
+            p.quantity = stoi(row[columns["quantity"]]);
+
+            if (p.id.empty() || p.name.empty() ||
+                productMap.count(p.id) ||
+                !isfinite(p.price) || p.price < 0)
+                continue;
+
+            productMap[p.id] = inventory.size();
+            inventory.push_back(p);
+        } catch (...) {
+            continue;
+        }
+    }
+    cout << inventory.size() << " products loaded successfully.\n";
+}
+
+// ---------- DISPLAY PRODUCTS ----------
+
+void displayProduct(const Product& p) {
+    cout << "\nID: " << p.id
+         << "\nName: " << p.name
+         << "\nCategory: " << p.category
+         << "\nPrice: $" << p.price
+         << "\nQuantity: "
+         << (p.quantity == -1 ? "Unknown" : to_string(p.quantity))
+         << "\n------------------------\n";
+}
+
+void displayProducts(const vector<Product>& products) {
+    for (int i = 0; i < products.size() && i < 10; i++)
+        displayProduct(products[i]);
+}
+
+// ---------- INVENTORY MANAGEMENT ----------
+
+void addProduct() {
+    Product p;
+    cout << "Enter ID: ";
+    cin >> p.id;
+
+    if (productMap.count(p.id)) {
+        cout << "Product already exists.\n";
+        return;
+    }
+
+    cout << "Enter name: ";
+    getline(cin >> ws, p.name);
+    cout << "Enter category: ";
+    getline(cin >> ws, p.category);
+    cout << "Enter price: ";
+    cin >> p.price;
+    cout << "Enter quantity: ";
+    cin >> p.quantity;
+
+    if (!cin || !isfinite(p.price) || p.price < 0 || p.quantity < 0)
+        return;
+
+    productMap[p.id] = inventory.size();
+    inventory.push_back(p);
+    cout << "Product added.\n";
+}
+
+void updateProduct() {
+    string id;
+    cout << "Enter product ID: ";
+    cin >> id;
+
+    if (!productMap.count(id)) {
+        cout << "Product not found.\n";
+        return;
+    }
+
+    double price;
+    int quantity;
+    cout << "New price: ";
+    cin >> price;
+    cout << "New quantity: ";
+    cin >> quantity;
+
+    if (!cin || !isfinite(price) || price < 0 || quantity < 0)
+        return;
+
+    int index = productMap[id];
+    inventory[index].price = price;
+    inventory[index].quantity = quantity;
+    cout << "Product updated.\n";
+}
+
+void deleteProduct() {
+    string id;
+    cout << "Enter product ID: ";
+    cin >> id;
+
+    if (!productMap.count(id)) {
+        cout << "Product not found.\n";
+        return;
+    }
+
+    int index = productMap[id];
+    inventory[index] = inventory.back();
+    productMap[inventory[index].id] = index;
+    inventory.pop_back();
+    productMap.erase(id);
+    cout << "Product deleted.\n";
+}
+
+// ---------- SEARCHING ALGORITHMS ----------
+
+// Linear Search: O(n)
+int linearSearch(const vector<Product>& products, const string& id) {
+    for (int i = 0; i < products.size(); i++) {
+        if (products[i].id == id)
+            return i;
+    }
+    return -1;
+}
+
+// Binary Search: O(log n)
+int binarySearch(const vector<Product>& products, const string& id) {
+    int left = 0, right = (int)products.size() - 1;
+
+    while (left <= right) {
+        int mid = left + (right - left) / 2;
+
+        if (products[mid].id == id)
+            return mid;
+        else if (products[mid].id < id)
+            left = mid + 1;
+        else
+            right = mid - 1;
+    }
+    return -1;
+}
+
+// Hash Search: Average O(1)
+int hashSearch(const unordered_map<string, int>& table, const string& id) {
+    auto it = table.find(id);
+    return it == table.end() ? -1 : it->second;
+}
+
+bool compareID(const Product& a, const Product& b) {
+    return a.id < b.id;
+}
+
+bool comparePrice(const Product& a, const Product& b) {
+    return a.price < b.price;
+}
+
+// ---------- SORTING ALGORITHMS ----------
+
+// Insertion Sort: O(n^2)
+void insertionSort(vector<Product>& products) {
+    for (int i = 1; i < products.size(); i++) {
+        Product key = products[i];
+        int j = i - 1;
+
+        while (j >= 0 && products[j].price > key.price) {
+            products[j + 1] = products[j];
+            j--;
+        }
+        products[j + 1] = key;
+    }
+}
+
+// Merge Sort: O(n log n)
+void mergeSort(vector<Product>& products, int left, int right) {
+    if (left >= right) return;
+
+    int mid = left + (right - left) / 2;
+    mergeSort(products, left, mid);
+    mergeSort(products, mid + 1, right);
+
+    vector<Product> temp;
+    int i = left, j = mid + 1;
+
+    while (i <= mid && j <= right) {
+        if (products[i].price <= products[j].price)
+            temp.push_back(products[i++]);
+        else
+            temp.push_back(products[j++]);
+    }
+
+    while (i <= mid) temp.push_back(products[i++]);
+    while (j <= right) temp.push_back(products[j++]);
+
+    for (int k = 0; k < temp.size(); k++)
+        products[left + k] = temp[k];
+}
+
+// Quick Sort: Average O(n log n)
+void quickSort(vector<Product>& products, int left, int right) {
+    if (left >= right) return;
+
+    double pivot = products[left + (right - left) / 2].price;
+    int i = left, j = right;
+
+    while (i <= j) {
+        while (products[i].price < pivot) i++;
+        while (products[j].price > pivot) j--;
+
+        if (i <= j) {
+            swap(products[i], products[j]);
+            i++;
+            j--;
+        }
+    }
+
+    if (left < j) quickSort(products, left, j);
+    if (i < right) quickSort(products, i, right);
+}
+
+// ---------- SEARCH AND SORT MENUS ----------
+
+void searchProduct() {
+    string id;
+    int method, result = -1;
+
+    cout << "Enter ID: ";
+    cin >> id;
+    cout << "1. Linear\n2. Binary\n3. Hash\nChoose: ";
+    cin >> method;
+
+    if (method == 1)
+        result = linearSearch(inventory, id);
+    else if (method == 2) {
+        vector<Product> sorted = inventory;
+        sort(sorted.begin(), sorted.end(), compareID);
+        result = binarySearch(sorted, id);
+
+        if (result != -1) displayProduct(sorted[result]);
+        else cout << "Product not found.\n";
+        return;
+    }
+    else if (method == 3)
+        result = hashSearch(productMap, id);
+
+    if (result != -1) displayProduct(inventory[result]);
+    else cout << "Product not found.\n";
+}
+
+void sortProducts() {
+    int method;
+    cout << "1. Insertion\n2. Merge\n3. Quick\nChoose: ";
+    cin >> method;
+
+    vector<Product> copy = inventory;
+
+    if (method == 1) {
+        if (copy.size() > 10000) {
+            copy.resize(10000);
+            cout << "Sorting first 10,000 products.\n";
+        }
+        insertionSort(copy);
+    }
+    else if (method == 2)
+        mergeSort(copy, 0, (int)copy.size() - 1);
+    else if (method == 3)
+        quickSort(copy, 0, (int)copy.size() - 1);
+    else return;
+
+    displayProducts(copy);
+}
+
+// ---------- PERFORMANCE BENCHMARK ----------
+
+volatile int searchResult = 0;
+
+void benchmark() {
+    if (inventory.empty()) {
+        cout << "Load dataset first.\n";
+        return;
+    }
+
+    ofstream results("benchmark_results.csv");
+    if (!results) {
+        cout << "Could not create results file.\n";
+        return;
+    }
+
+    results << "Size,Algorithm,AverageMicroseconds\n";
+
+    vector<int> sizes = {100, 1000, 5000, 10000,
+        50000, 100000, 500000, 800000, 1000000};
+
+    string names[] = {"Linear Search", "Binary Search", "Hash Search",
+        "Insertion Sort", "Merge Sort", "Quick Sort"};
+
+    vector<Product> sample = inventory;
+    mt19937 rng(377);
+    shuffle(sample.begin(), sample.end(), rng);
+
+    for (int n : sizes) {
+        if (n > sample.size()) continue;
+
+        vector<Product> data(sample.begin(), sample.begin() + n);
+        vector<Product> sorted = data;
+        unordered_map<string, int> table;
+        sort(sorted.begin(), sorted.end(), compareID);
+
+        for (int i = 0; i < n; i++)
+            table[data[i].id] = i;
+
+        vector<string> queries;
+        for (int i = 0; i < 100; i++)
+            queries.push_back(data[rng() % n].id);
+
+        for (int algorithm = 0; algorithm < 6; algorithm++) {
+            if (algorithm == 3 && n > 10000) continue;
+
+            double total = 0;
+
+            for (int trial = 0; trial < 3; trial++) {
+                vector<Product> copy;
+                if (algorithm >= 3) copy = data;
+
+                auto start = steady_clock::now();
+
+                if (algorithm == 0) {
+                    for (const string& id : queries)
+                        searchResult = linearSearch(data, id);
+                }
+                else if (algorithm == 1) {
+                    for (const string& id : queries)
+                        searchResult = binarySearch(sorted, id);
+                }
+                else if (algorithm == 2) {
+                    for (const string& id : queries)
+                        searchResult = hashSearch(table, id);
+                }
+                else if (algorithm == 3) insertionSort(copy);
+                else if (algorithm == 4) mergeSort(copy, 0, n - 1);
+                else if (algorithm == 5) quickSort(copy, 0, n - 1);
+
+                auto end = steady_clock::now();
+                double time = duration<double, micro>(end - start).count();
+
+                if (algorithm >= 3 &&
+                    !is_sorted(copy.begin(), copy.end(), comparePrice)) {
+                    cout << "Sorting verification failed.\n";
+                    return;
+                }
+
+                total += algorithm < 3 ? time / queries.size() : time;
+            }
+
+            results << n << "," << names[algorithm]
+                    << "," << total / 3 << "\n";
+        }
+        cout << "Completed benchmark: " << n << " products.\n";
+    }
+
+    cout << "Results saved to benchmark_results.csv\n";
+}
+
+// ---------- MAIN MENU ----------
+
+int main() {
+    int choice;
+    cout << fixed << setprecision(2);
+
+    do {
+        cout << "\n===== ONLINE STORE INVENTORY =====\n"
+             << "1. Load Amazon Dataset\n"
+             << "2. Display Products\n"
+             << "3. Add Product\n"
+             << "4. Search Product\n"
+             << "5. Update Product\n"
+             << "6. Delete Product\n"
+             << "7. Total Products\n"
+             << "8. Sort Products\n"
+             << "9. Run Benchmarks\n"
+             << "0. Exit\n"
+             << "Choose an option: ";
+
+        if (!(cin >> choice)) break;
+
+        switch (choice) {
+            case 1: loadProducts("products.csv"); break;
+            case 2: displayProducts(inventory); break;
+            case 3: addProduct(); break;
+            case 4: searchProduct(); break;
+            case 5: updateProduct(); break;
+            case 6: deleteProduct(); break;
+            case 7: cout << "Total: " << inventory.size() << endl; break;
+            case 8: sortProducts(); break;
+            case 9: benchmark(); break;
+            case 0: cout << "Goodbye!\n"; break;
+            default: cout << "Invalid option.\n";
+        }
+    } while (choice != 0 && cin);
+
+    return 0;
+}
