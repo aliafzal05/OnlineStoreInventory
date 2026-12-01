@@ -1,0 +1,13 @@
+# Compiled programs
+inventory
+inventory.exe
+*.o
+*.out
+*.dSYM/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+products_temp.csv
