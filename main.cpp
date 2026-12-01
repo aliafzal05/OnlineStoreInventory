@@ -160,8 +160,11 @@ void addProduct() {
     cout << "Product added.\n";
 }
 
+
 void updateProduct() {
     string id;
+    int choice;
+
     cout << "Enter product ID: ";
     cin >> id;
 
@@ -170,20 +173,49 @@ void updateProduct() {
         return;
     }
 
-    double price;
-    int quantity;
-    cout << "New price: ";
-    cin >> price;
-    cout << "New quantity: ";
-    cin >> quantity;
-
-    if (!cin || !isfinite(price) || price < 0 || quantity < 0)
-        return;
-
     int index = productMap[id];
-    inventory[index].price = price;
-    inventory[index].quantity = quantity;
-    cout << "Product updated.\n";
+
+    cout << "\nCurrent product details:\n";
+    displayProduct(inventory[index]);
+
+    cout << "\nWhat do you want to update?\n";
+    cout << "1. Price\n";
+    cout << "2. Quantity\n";
+    cout << "Choose: ";
+    cin >> choice;
+
+    if (choice == 1) {
+        double price;
+        cout << "Enter new price: ";
+        cin >> price;
+
+        if (!cin || !isfinite(price) || price < 0) {
+            cout << "Invalid price.\n";
+            return;
+        }
+
+        inventory[index].price = price;
+    }
+    else if (choice == 2) {
+        int quantity;
+        cout << "Enter new quantity: ";
+        cin >> quantity;
+
+        if (!cin || quantity < 0) {
+            cout << "Invalid quantity.\n";
+            return;
+        }
+
+        inventory[index].quantity = quantity;
+    }
+    else {
+        cout << "Invalid option.\n";
+        return;
+    }
+
+    cout << "\nProduct updated successfully in memory.\n";
+    cout << "Please check the updated details:\n";
+    displayProduct(inventory[index]);
 }
 
 void deleteProduct() {
