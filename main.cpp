@@ -311,31 +311,58 @@ void quickSort(vector<Product>& products, int left, int right) {
 
 // ---------- SEARCH AND SORT MENUS ----------
 
+
 void searchProduct() {
-    string id;
-    int method, result = -1;
-
-    cout << "Enter ID: ";
-    cin >> id;
-    cout << "1. Linear\n2. Binary\n3. Hash\nChoose: ";
-    cin >> method;
-
-    if (method == 1)
-        result = linearSearch(inventory, id);
-    else if (method == 2) {
-        vector<Product> sorted = inventory;
-        sort(sorted.begin(), sorted.end(), compareID);
-        result = binarySearch(sorted, id);
-
-        if (result != -1) displayProduct(sorted[result]);
-        else cout << "Product not found.\n";
+    if (inventory.empty()) {
+        cout << "Load products first.\n";
         return;
     }
-    else if (method == 3)
-        result = hashSearch(productMap, id);
 
-    if (result != -1) displayProduct(inventory[result]);
-    else cout << "Product not found.\n";
+    string id;
+    cout << "Enter product ID: ";
+    cin >> id;
+
+    // Prepare data for binary search
+    vector<Product> sorted = inventory;
+    sort(sorted.begin(), sorted.end(), compareID);
+
+    // Linear Search
+    auto start = steady_clock::now();
+    int linear = linearSearch(inventory, id);
+    auto end = steady_clock::now();
+    double linearTime = duration<double, micro>(end - start).count();
+
+    // Binary Search
+    start = steady_clock::now();
+    int binary = binarySearch(sorted, id);
+    end = steady_clock::now();
+    double binaryTime = duration<double, micro>(end - start).count();
+
+    // Hash Search
+    start = steady_clock::now();
+    int hash = hashSearch(productMap, id);
+    end = steady_clock::now();
+    double hashTime = duration<double, micro>(end - start).count();
+
+    // Display product details
+    if (hash != -1)
+        displayProduct(inventory[hash]);
+    else
+        cout << "Product not found.\n";
+
+    // Verify that all searches agree
+    if ((linear != -1) != (binary != -1) ||
+        (linear != -1) != (hash != -1))
+        cout << "Search results do not match.\n";
+
+    // Display execution times
+    cout << fixed << setprecision(6);
+    cout << "\n===== SEARCH PERFORMANCE =====\n";
+    cout << "Linear (O(n)): " << linearTime << " microseconds\n";
+    cout << "Binary (O(log n)): " << binaryTime << " microseconds\n";
+    cout << "Hash (O(1) average): " << hashTime << " microseconds\n";
+    cout << "==============================\n";
+    cout << setprecision(2);
 }
 
 void sortProducts() {
