@@ -264,7 +264,7 @@ void updateProduct() {
         return;
     }
 
-    cif (saveProducts())
+    if (saveProducts())
     cout << "\nProduct updated and saved successfully.\n";
 else
     cout << "\nProduct updated in memory, but saving failed.\n";
