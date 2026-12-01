@@ -336,26 +336,37 @@ bool comparePrice(const Product& a, const Product& b) {
 }
 
 // ---------- SORTING ALGORITHMS ----------
+bool sortByName = false;
 
-// Insertion Sort: O(n^2)
+bool compareProducts(const Product& a, const Product& b) {
+    if (sortByName)
+        return a.name < b.name;
+
+    return a.price < b.price;
+}
+
+
+// Insertion Sort - O(n^2)
 void insertionSort(vector<Product>& products) {
     for (int i = 1; i < products.size(); i++) {
         Product key = products[i];
         int j = i - 1;
 
-        while (j >= 0 && products[j].price > key.price) {
+        while (j >= 0 && compareProducts(key, products[j])) {
             products[j + 1] = products[j];
             j--;
         }
+
         products[j + 1] = key;
     }
 }
 
-// Merge Sort: O(n log n)
+// Merge Sort - O(n log n)
 void mergeSort(vector<Product>& products, int left, int right) {
     if (left >= right) return;
 
     int mid = left + (right - left) / 2;
+
     mergeSort(products, left, mid);
     mergeSort(products, mid + 1, right);
 
@@ -363,29 +374,35 @@ void mergeSort(vector<Product>& products, int left, int right) {
     int i = left, j = mid + 1;
 
     while (i <= mid && j <= right) {
-        if (products[i].price <= products[j].price)
+        if (!compareProducts(products[j], products[i]))
             temp.push_back(products[i++]);
         else
             temp.push_back(products[j++]);
     }
 
-    while (i <= mid) temp.push_back(products[i++]);
-    while (j <= right) temp.push_back(products[j++]);
+    while (i <= mid)
+        temp.push_back(products[i++]);
+
+    while (j <= right)
+        temp.push_back(products[j++]);
 
     for (int k = 0; k < temp.size(); k++)
         products[left + k] = temp[k];
 }
 
-// Quick Sort: Average O(n log n)
+// Quick Sort - Average O(n log n)
 void quickSort(vector<Product>& products, int left, int right) {
     if (left >= right) return;
 
-    double pivot = products[left + (right - left) / 2].price;
+    Product pivot = products[left + (right - left) / 2];
     int i = left, j = right;
 
     while (i <= j) {
-        while (products[i].price < pivot) i++;
-        while (products[j].price > pivot) j--;
+        while (compareProducts(products[i], pivot))
+            i++;
+
+        while (compareProducts(pivot, products[j]))
+            j--;
 
         if (i <= j) {
             swap(products[i], products[j]);
@@ -394,9 +411,44 @@ void quickSort(vector<Product>& products, int left, int right) {
         }
     }
 
-    if (left < j) quickSort(products, left, j);
-    if (i < right) quickSort(products, i, right);
+    if (left < j)
+        quickSort(products, left, j);
+
+    if (i < right)
+        quickSort(products, i, right);
 }
+
+
+// Heap Sort - O(n log n)
+void heapify(vector<Product>& products, int n, int i) {
+    int largest = i;
+    int left = 2 * i + 1;
+    int right = 2 * i + 2;
+
+    if (left < n && compareProducts(products[largest], products[left]))
+        largest = left;
+
+    if (right < n && compareProducts(products[largest], products[right]))
+        largest = right;
+
+    if (largest != i) {
+        swap(products[i], products[largest]);
+        heapify(products, n, largest);
+    }
+}
+
+void heapSort(vector<Product>& products) {
+    int n = products.size();
+
+    for (int i = n / 2 - 1; i >= 0; i--)
+        heapify(products, n, i);
+
+    for (int i = n - 1; i > 0; i--) {
+        swap(products[0], products[i]);
+        heapify(products, i, 0);
+    }
+}
+
 
 // ---------- SEARCH AND SORT MENUS ----------
 
@@ -454,28 +506,91 @@ void searchProduct() {
     cout << setprecision(2);
 }
 
+
 void sortProducts() {
-    int method;
-    cout << "1. Insertion\n2. Merge\n3. Quick\nChoose: ";
-    cin >> method;
-
-    vector<Product> copy = inventory;
-
-    if (method == 1) {
-        if (copy.size() > 10000) {
-            copy.resize(10000);
-            cout << "Sorting first 10,000 products.\n";
-        }
-        insertionSort(copy);
+    if (inventory.empty()) {
+        cout << "Load products first.\n";
+        return;
     }
-    else if (method == 2)
-        mergeSort(copy, 0, (int)copy.size() - 1);
-    else if (method == 3)
-        quickSort(copy, 0, (int)copy.size() - 1);
-    else return;
 
-    displayProducts(copy);
+    int choice, n;
+
+    cout << "\nWhat do you want to sort?\n";
+    cout << "1. Price\n";
+    cout << "2. Product Name\n";
+    cout << "Choose: ";
+    cin >> choice;
+
+    if (!cin || choice < 1 || choice > 2) {
+        cout << "Invalid option.\n";
+        return;
+    }
+
+    sortByName = (choice == 2);
+
+    cout << "How many products do you want to sort? ";
+    cin >> n;
+
+    if (!cin || n <= 0 || n > inventory.size()) {
+        cout << "Invalid number of products.\n";
+        return;
+    }
+
+    vector<Product> data(inventory.begin(), inventory.begin() + n);
+
+    string names[] = {
+        "Insertion Sort O(n^2)",
+        "Merge Sort O(n log n)",
+        "Quick Sort O(n log n) average",
+        "Heap Sort O(n log n)"
+    };
+
+    cout << "\n===== SORTING PERFORMANCE =====\n";
+    cout << "Products: " << n << "\n";
+    cout << fixed << setprecision(6);
+
+    for (int method = 0; method < 4; method++) {
+        if (method == 0 && n > 10000) {
+            cout << "Insertion Sort: Skipped (over 10,000 products)\n";
+            continue;
+        }
+
+        vector<Product> copy = data;
+
+        auto start = steady_clock::now();
+
+        if (method == 0)
+            insertionSort(copy);
+        else if (method == 1)
+            mergeSort(copy, 0, n - 1);
+        else if (method == 2)
+            quickSort(copy, 0, n - 1);
+        else
+            heapSort(copy);
+
+        auto end = steady_clock::now();
+
+        double time = duration<double, micro>(end - start).count();
+
+        cout << names[method] << ": "
+             << time << " microseconds\n";
+
+        if (!is_sorted(copy.begin(), copy.end(), compareProducts)) {
+            cout << "Sorting verification failed.\n";
+            return;
+        }
+
+        if (method == 3) {
+            cout << setprecision(2);
+            cout << "\nFirst 10 sorted products:\n";
+            displayProducts(copy);
+        }
+    }
+
+    sortByName = false;
+    cout << setprecision(2);
 }
+
 
 // ---------- PERFORMANCE BENCHMARK ----------
 
