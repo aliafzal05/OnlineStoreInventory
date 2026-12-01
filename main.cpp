@@ -592,97 +592,6 @@ void sortProducts() {
 }
 
 
-// ---------- PERFORMANCE BENCHMARK ----------
-
-volatile int searchResult = 0;
-
-void benchmark() {
-    if (inventory.empty()) {
-        cout << "Load dataset first.\n";
-        return;
-    }
-
-    ofstream results("benchmark_results.csv");
-    if (!results) {
-        cout << "Could not create results file.\n";
-        return;
-    }
-
-    results << "Size,Algorithm,AverageMicroseconds\n";
-
-    vector<int> sizes = {100, 1000, 5000, 10000,
-        50000, 100000, 500000, 800000, 1000000};
-
-    string names[] = {"Linear Search", "Binary Search", "Hash Search",
-        "Insertion Sort", "Merge Sort", "Quick Sort"};
-
-    vector<Product> sample = inventory;
-    mt19937 rng(377);
-    shuffle(sample.begin(), sample.end(), rng);
-
-    for (int n : sizes) {
-        if (n > sample.size()) continue;
-
-        vector<Product> data(sample.begin(), sample.begin() + n);
-        vector<Product> sorted = data;
-        unordered_map<string, int> table;
-        sort(sorted.begin(), sorted.end(), compareID);
-
-        for (int i = 0; i < n; i++)
-            table[data[i].id] = i;
-
-        vector<string> queries;
-        for (int i = 0; i < 100; i++)
-            queries.push_back(data[rng() % n].id);
-
-        for (int algorithm = 0; algorithm < 6; algorithm++) {
-            if (algorithm == 3 && n > 10000) continue;
-
-            double total = 0;
-
-            for (int trial = 0; trial < 3; trial++) {
-                vector<Product> copy;
-                if (algorithm >= 3) copy = data;
-
-                auto start = steady_clock::now();
-
-                if (algorithm == 0) {
-                    for (const string& id : queries)
-                        searchResult = linearSearch(data, id);
-                }
-                else if (algorithm == 1) {
-                    for (const string& id : queries)
-                        searchResult = binarySearch(sorted, id);
-                }
-                else if (algorithm == 2) {
-                    for (const string& id : queries)
-                        searchResult = hashSearch(table, id);
-                }
-                else if (algorithm == 3) insertionSort(copy);
-                else if (algorithm == 4) mergeSort(copy, 0, n - 1);
-                else if (algorithm == 5) quickSort(copy, 0, n - 1);
-
-                auto end = steady_clock::now();
-                double time = duration<double, micro>(end - start).count();
-
-                if (algorithm >= 3 &&
-                    !is_sorted(copy.begin(), copy.end(), comparePrice)) {
-                    cout << "Sorting verification failed.\n";
-                    return;
-                }
-
-                total += algorithm < 3 ? time / queries.size() : time;
-            }
-
-            results << n << "," << names[algorithm]
-                    << "," << total / 3 << "\n";
-        }
-        cout << "Completed benchmark: " << n << " products.\n";
-    }
-
-    cout << "Results saved to benchmark_results.csv\n";
-}
-
 // ---------- MAIN MENU ----------
 
 int main() {
@@ -691,7 +600,7 @@ int main() {
 
     do {
         cout << "\n===== ONLINE STORE INVENTORY =====\n"
-             << "1. Load Amazon Dataset\n"
+             << "1. Load Product Dataset\n"
              << "2. Display Products\n"
              << "3. Add Product\n"
              << "4. Search Product\n"
@@ -699,7 +608,6 @@ int main() {
              << "6. Delete Product\n"
              << "7. Total Products\n"
              << "8. Sort Products\n"
-             << "9. Run Benchmarks\n"
              << "0. Exit\n"
              << "Choose an option: ";
 
@@ -714,7 +622,6 @@ int main() {
             case 6: deleteProduct(); break;
             case 7: cout << "Total: " << inventory.size() << endl; break;
             case 8: sortProducts(); break;
-            case 9: benchmark(); break;
             case 0: cout << "Goodbye!\n"; break;
             default: cout << "Invalid option.\n";
         }
