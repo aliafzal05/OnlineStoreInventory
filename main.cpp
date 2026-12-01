@@ -8,6 +8,7 @@
 #include <random>
 #include <iomanip>
 #include <cmath>
+#include <cstdio>
 
 using namespace std;
 using namespace chrono;
@@ -20,6 +21,8 @@ struct Product {
     string category;
     double price = 0;
     int quantity = -1;
+    string rating;
+
 };
 
 vector<Product> inventory;
@@ -100,6 +103,9 @@ void loadProducts(string filename) {
             p.price = stod(row[price]);
             p.quantity = stoi(row[columns["quantity"]]);
 
+            if (columns.count("rating") && columns["rating"] < row.size())
+    p.rating = row[columns["rating"]];
+
             if (p.id.empty() || p.name.empty() ||
                 productMap.count(p.id) ||
                 !isfinite(p.price) || p.price < 0)
@@ -133,6 +139,48 @@ void displayProducts(const vector<Product>& products) {
 
 // ---------- INVENTORY MANAGEMENT ----------
 
+string escapeCSV(const string& value) {
+    string result = "\"";
+
+    for (char c : value) {
+        if (c == '"')
+            result += '"';
+
+        result += c;
+    }
+
+    return result + "\"";
+}
+
+bool saveProducts() {
+    ofstream file("products_temp.csv");
+
+    if (!file)
+        return false;
+
+    file << "id,name,category,price,quantity,rating\n";
+    file << setprecision(17);
+
+    for (const Product& p : inventory) {
+        file << escapeCSV(p.id) << ","
+             << escapeCSV(p.name) << ","
+             << escapeCSV(p.category) << ","
+             << p.price << ","
+             << p.quantity << ","
+             << escapeCSV(p.rating) << "\n";
+    }
+
+    file.close();
+
+    if (!file)
+        return false;
+
+    if (rename("products_temp.csv", "products.csv") != 0)
+        return false;
+
+    return true;
+}
+
 void addProduct() {
     Product p;
     cout << "Enter ID: ";
@@ -157,7 +205,10 @@ void addProduct() {
 
     productMap[p.id] = inventory.size();
     inventory.push_back(p);
-    cout << "Product added.\n";
+    if (saveProducts())
+    cout << "Product added and saved.\n";
+else
+    cout << "Product added in memory, but saving failed.\n";
 }
 
 
@@ -213,7 +264,10 @@ void updateProduct() {
         return;
     }
 
-    cout << "\nProduct updated successfully in memory.\n";
+    cif (saveProducts())
+    cout << "\nProduct updated and saved successfully.\n";
+else
+    cout << "\nProduct updated in memory, but saving failed.\n";
     cout << "Please check the updated details:\n";
     displayProduct(inventory[index]);
 }
@@ -233,7 +287,10 @@ void deleteProduct() {
     productMap[inventory[index].id] = index;
     inventory.pop_back();
     productMap.erase(id);
-    cout << "Product deleted.\n";
+    if (saveProducts())
+    cout << "Product deleted and saved.\n";
+else
+    cout << "Product deleted in memory, but saving failed.\n";
 }
 
 // ---------- SEARCHING ALGORITHMS ----------
