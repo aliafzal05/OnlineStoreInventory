@@ -90,26 +90,52 @@ Select option 1 to load the product dataset.
 - 8. Sort Products
 - 0. Exit
 
-## Sample Output
 
-Searching for a product using three algorithms:
+## Sample Input and Output
 
-| Algorithm | Execution Time |
-|---|---:|
-| Linear Search | 2.095 microseconds |
-| Binary Search | 2.314 microseconds |
-| Hash Search | 1.533 microseconds |
+### Example 1: Searching for a Product
 
-Sorting 1,000 products by price:
+Input:
+- Select option 1 to load the dataset.
+- Select option 4 to search for a product.
+- Enter product ID: 100
 
-| Algorithm | Execution Time |
-|---|---:|
-| Insertion Sort | 11377.970 microseconds |
-| Merge Sort | 1070.437 microseconds |
-| Quick Sort | 216.344 microseconds |
-| Heap Sort | 449.999 microseconds |
+Output:
+```
+ID: 100
+Name: Product_100
+Category: Sports
+Price: $819.38
+Quantity: 179
 
-These are sample measurements from individual test runs. Execution times may vary depending on the dataset and computing environment.
+===== SEARCH PERFORMANCE =====
+Linear (O(n)): 1.713 microseconds
+Binary (O(log n)): 1.253 microseconds
+Hash (O(1) average): 2.014 microseconds
+```
+
+### Example 2: Sorting Products
+
+Input:
+- Select option 8.
+- Select option 1 to sort by price.
+- Enter number of products: 1000
+
+Output:
+```
+===== SORTING PERFORMANCE =====
+Products: 1000
+
+Insertion Sort: 10252.432 microseconds
+Merge Sort: 1089.073 microseconds
+Quick Sort: 222.616 microseconds
+Heap Sort: 444.080 microseconds
+
+First 10 sorted products:
+```
+
+Execution times may vary depending on the computing environment.
+
 
 ## Project Report
 
