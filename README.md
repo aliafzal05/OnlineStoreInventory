@@ -54,6 +54,10 @@ Insertion Sort is limited to 10,000 products because of its slower performance o
 - CSV files
 - C++ Standard Library
 - Chrono Library
+- HTML
+- CSS
+- JavaScript
+- Python 3
 
 ## Project Files
 
@@ -89,6 +93,39 @@ Select option 1 to load the product dataset.
 - 7. Total Products
 - 8. Sort Products
 - 0. Exit
+
+
+## Web-Based User Interface
+
+The Online Store Inventory System also includes a web-based
+dashboard that allows users to interact with the inventory
+without using the command-line menu.
+
+### Dashboard Features
+
+- View total inventory count.
+- Search products and compare searching algorithms.
+- Sort products by price or name.
+- Compare algorithm execution times visually.
+- Add, update, and delete products.
+
+### How to Launch the Website
+
+1. Open this repository in GitHub Codespaces.
+2. Open the terminal.
+3. Run the following command:
+
+   python3 web_dashboard/server.py
+
+4. Open port 8000 in the browser.
+5. Use the dashboard to interact with the inventory.
+
+The interface uses HTML, CSS, JavaScript, and Python.
+All searching and sorting algorithms are still executed
+using the original C++ implementation.
+
+The dashboard uses a separate demonstration CSV file
+to protect the original product dataset.
 
 
 ## Sample Input and Output
