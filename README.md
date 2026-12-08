@@ -176,7 +176,8 @@ Execution times may vary depending on the computing environment.
 
 ## Project Report
 
-The final project report will be available in the docs folder.
+[ CSCI377_Project_Report_-2.pdf](https://github.com/user-attachments/files/36015502/CSCI377_Project_Report_-2.pdf)
+
 
 ## Conclusion
 
